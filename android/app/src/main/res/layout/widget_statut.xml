@@ -57,7 +57,7 @@
             android:maxLines="1"
             android:text="Quoi de neuf ?"
             android:textColor="#FF8A8A8E"
-            android:textSize="15sp" />
+            android:textSize="14sp" />
 
         <ImageView
             android:layout_width="34dp"
@@ -85,7 +85,7 @@
             android:layout_marginStart="5dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="S’écrit dans Droplet, pas ici"
+            android:text="S’écrit dans Droplet"
             android:textColor="#D9FFFFFF"
             android:textSize="11sp" />
     </LinearLayout>
