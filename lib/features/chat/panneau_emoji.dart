@@ -57,7 +57,7 @@ class _PanneauEmojiState extends State<PanneauEmoji> {
   static const double _entete = 34;
 
   final _defilement = ScrollController();
-  late List<String> _recents = _lireRecents();
+  late final List<String> _recents = _lireRecents();
   int _section = 0;
 
   static const List<IconData> _icones = [
