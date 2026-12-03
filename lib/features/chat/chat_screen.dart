@@ -91,6 +91,7 @@ import '../../core/models/voice_note_meta.dart';
 import '../../core/services/mesh_transport_service.dart';
 import 'location_message.dart';
 import 'sticker_picker.dart';
+import 'panneau_emoji.dart';
 import 'voice_note.dart';
 import '../../shared/widgets/scene_animee.dart';
 import '../../shared/widgets/ios_magnifier_overlay.dart';
@@ -136,6 +137,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   bool _searching = false;
   final _searchCtrl = TextEditingController();
   final _searchFocus = FocusNode();
+
+  /// Le panneau d'emojis remplace le clavier, comme chez Telegram.
+  bool _panneauEmoji = false;
+
+  /// La dernière hauteur de clavier vue : le panneau prend la même, pour
+  /// que la conversation ne saute pas quand on passe de l'un à l'autre.
+  double _hauteurClavier = 300;
+  final _champFocus = FocusNode();
   String _query = '';
 
   /// Identifiants des messages correspondants, du plus récent au plus
@@ -537,6 +546,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     _posSub?.cancel();
     _durSub?.cancel();
     _completeSub?.cancel();
+    _champFocus.dispose();
     _reactionSub?.cancel();
     _effectSub?.cancel();
     _player?.dispose();
@@ -675,6 +685,23 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             );
       }
     }
+  }
+
+  /// Le bouton emoji de la barre : clavier ⇄ panneau d'emojis.
+  void _basculerPanneauEmoji() {
+    if (_panneauEmoji) {
+      setState(() => _panneauEmoji = false);
+      _champFocus.requestFocus();
+    } else {
+      // Le clavier se range, le panneau prend sa place à la même hauteur.
+      FocusManager.instance.primaryFocus?.unfocus();
+      setState(() => _panneauEmoji = true);
+    }
+  }
+
+  /// Toucher le champ ramène le clavier, panneau fermé.
+  void _fermerPanneauEmoji() {
+    if (_panneauEmoji) setState(() => _panneauEmoji = false);
   }
 
   /// Ouvre le panneau de stickers et envoie celui qu'on choisit.
@@ -1688,6 +1715,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // La hauteur du clavier, lue AU-DESSUS du Scaffold (qui la retire
+    // des marges de son contenu) : le panneau d'emojis reprend la même.
+    final clavier = MediaQuery.viewInsetsOf(context).bottom;
+    if (clavier > 150) _hauteurClavier = clavier;
     final messages = _isGroup
         ? ref.watch(groupMessagesProvider(widget.groupId!))
         : ref.watch(
@@ -2374,7 +2405,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         ],
                       ),
               ),
-              _InputBar(
+              MediaQuery.removePadding(
+                context: context,
+                // Panneau ouvert : c'est lui qui porte la marge du bas.
+                removeBottom: _panneauEmoji,
+                child: _InputBar(
+                focusNode: _champFocus,
+                panneauEmojiOuvert: _panneauEmoji,
+                onChampTouche: _fermerPanneauEmoji,
                 champKey: _champSaisieKey,
                 controller: _inputCtrl,
                 recording: _recording,
@@ -2390,10 +2428,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 onMicCancel: _cancelRecording,
                 onMicLock: () => setState(() => _recordingLocked = true),
                 onAttach: _openAttachSheet,
-                onSticker: _sendSticker,
+                onSticker: _basculerPanneauEmoji,
                 onAttachMedia: () => _pickAndSendFile(filtre: FileType.media),
                 onCancelReply: () => setState(() => _replyTarget = null),
               ),
+              ),
+              if (_panneauEmoji)
+                PanneauEmoji(
+                  hauteur: _hauteurClavier,
+                  controller: _inputCtrl,
+                  onStickers: () {
+                    setState(() => _panneauEmoji = false);
+                    _sendSticker();
+                  },
+                ),
             ],
           ),
           // Bouton flottant "aller en bas"
@@ -4623,6 +4671,9 @@ class _JumpButton extends StatelessWidget {
 /// d'envoi, et l'éventuel aperçu « en réponse à... » juste au-dessus.
 class _InputBar extends StatefulWidget {
   const _InputBar({
+    required this.focusNode,
+    required this.panneauEmojiOuvert,
+    required this.onChampTouche,
     required this.champKey,
     required this.controller,
     required this.recording,
@@ -4640,6 +4691,13 @@ class _InputBar extends StatefulWidget {
     required this.onAttachMedia,
     required this.onCancelReply,
   });
+
+  final FocusNode focusNode;
+
+  /// Le panneau d'emojis est à la place du clavier : le bouton emoji
+  /// devient un bouton clavier.
+  final bool panneauEmojiOuvert;
+  final VoidCallback onChampTouche;
 
   /// Où commence le vol d'envoi : la boîte de texte elle-même.
   final GlobalKey champKey;
@@ -4661,7 +4719,7 @@ class _InputBar extends StatefulWidget {
   final VoidCallback onMicLock;
   final VoidCallback onAttach;
 
-  /// Ouvre le panneau de stickers, depuis l'icône de gauche.
+  /// Bascule entre le clavier et le panneau d'emojis.
   final VoidCallback onSticker;
 
   /// Le raccourci de l'appui long : directement les photos et vidéos.
@@ -4857,19 +4915,21 @@ class _InputBarState extends State<_InputBar>
                           padding: const EdgeInsets.only(left: 6, right: 4),
                           child: Row(
                             children: [
-                              // Sticker à GAUCHE, dans la pilule.
-                              _IconePilule(
-                                icone: Icons.emoji_emotions_outlined,
-                                tooltip: 'Stickers',
-                                onTap: widget.onSticker,
-                              ),
-                              Expanded(child: _textField()),
-                              // Trombone à DROITE : il ouvre le panneau
-                              // des pièces jointes.
+                              // Comme Telegram : le trombone à GAUCHE,
+                              // l'emoji à DROITE dans le champ. Panneau
+                              // ouvert, l'emoji devient un clavier.
                               _IconePilule(
                                 icone: Icons.attach_file_rounded,
                                 tooltip: 'Joindre',
                                 onTap: widget.onAttach,
+                              ),
+                              Expanded(child: _textField()),
+                              _IconePilule(
+                                icone: widget.panneauEmojiOuvert
+                                    ? Icons.keyboard_alt_outlined
+                                    : Icons.emoji_emotions_outlined,
+                                tooltip: widget.panneauEmojiOuvert ? 'Clavier' : 'Emojis',
+                                onTap: widget.onSticker,
                               ),
                             ],
                           ),
@@ -4945,6 +5005,8 @@ class _InputBarState extends State<_InputBar>
   Widget _champ() {
     return TextField(
         autofocus: true,
+      focusNode: widget.focusNode,
+      onTap: widget.onChampTouche,
       controller: widget.controller,
       minLines: 1,
       maxLines: 4,
