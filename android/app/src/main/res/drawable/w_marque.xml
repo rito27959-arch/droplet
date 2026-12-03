@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La marque Droplet (bulle + goutte) sur sa tuile rose, comme sur dropletmesh.app. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:fillColor="#FF2D55" android:pathData="M14,0h36a14,14 0,0 1,14 14v36a14,14 0,0 1,-14 14h-36a14,14 0,0 1,-14 -14v-36a14,14 0,0 1,14 -14z"/>
+    <group android:translateX="32" android:translateY="32">
+        <group android:scaleX="0.86" android:scaleY="0.86">
+            <group android:translateX="-31" android:translateY="-34">
+                <path android:pathData="M26.16,48.79A20,20 0,1 0,15.68 40L12.5,52.5Z" android:strokeColor="#FFFFFF" android:strokeWidth="5.2" android:strokeLineJoin="round"/>
+                <path android:fillColor="#FFFFFF" android:pathData="M33,17.5C37.2,23 41.3,27 41.3,32.4a8.3,8.3 0,0 1,-16.6 0C24.7,27 28.8,23 33,17.5Z"/>
+            </group>
+        </group>
+    </group>
+</vector>

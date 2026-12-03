@@ -51,25 +51,14 @@ class MediaService {
     }
   }
 
-  /// Met à jour le widget d'écran d'accueil.
-  ///
-  /// ⚠️ AUCUN CONTENU DE MESSAGE N'EST TRANSMIS, jamais. Un widget est
-  /// visible par quiconque regarde l'écran par-dessus une épaule — dans
-  /// un taxi, au marché. Une application dont l'argument est que les
-  /// messages ne sortent pas du téléphone ne peut pas les afficher sur
-  /// l'écran d'accueil. On ne passe que deux nombres.
-  static Future<void> majWidget({
-    required int nonLus,
-    required int pairs,
-  }) async {
+  /// Dépose le résumé des discussions pour les widgets d'écran d'accueil
+  /// (voir `widgets_accueil.dart`). Jamais de texte de message.
+  static Future<void> majWidgets(String discussions) async {
     if (!isSupported) return;
     try {
-      await _channel.invokeMethod<bool>('majWidget', {
-        'nonLus': nonLus,
-        'pairs': pairs,
-      });
+      await _channel.invokeMethod<bool>('majWidgets', {'discussions': discussions});
     } catch (e) {
-      debugPrint('[Média] widget non mis à jour: $e');
+      debugPrint('[Média] widgets non mis à jour: $e');
     }
   }
 

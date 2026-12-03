@@ -74,6 +74,7 @@ import 'features/share/share_target_screen.dart';
 import 'shared/widgets/droplet_logo.dart';
 import 'shared/widgets/peer_avatar.dart';
 import 'shared/widgets/toast_overlay.dart';
+import 'core/services/widgets_accueil.dart';
 
 // `main()` est la fonction magique que Dart (le langage utilisé par Flutter)
 // lance TOUJOURS en premier, quel que soit le projet. C'est le tout début de
@@ -839,6 +840,7 @@ class _NotificationBridgeState extends ConsumerState<NotificationBridge>
   StreamSubscription<MeshStatusRecord>? _statusSub;
   StreamSubscription<SafetyCheckinRecord>? _checkinSub;
   ProviderSubscription<CallState>? _callSub;
+  ProviderSubscription<List<Conversation>>? _widgetsSub;
   StreamSubscription<dynamic>? _nexusPeerSub;
   StreamSubscription<NexusEvent>? _nexusEventSub;
   Timer? _retryTimer;
@@ -933,6 +935,14 @@ class _NotificationBridgeState extends ConsumerState<NotificationBridge>
     // Écoute si une autre app essaie de « partager » du contenu vers
     // Droplet (texte, photo...) et prépare l'écran de choix du contact.
     unawaited(ShareIntentService.init(onShared: () => _router.go('/share-target')));
+    // Un widget d'écran d'accueil touché ouvre Droplet au bon endroit.
+    unawaited(WidgetsAccueil.brancher((route) {
+      if (route == '/chats') {
+        _router.go(route);
+      } else {
+        _router.push(route);
+      }
+    }));
     WidgetsBinding.instance.addPostFrameCallback((_) => _subscribe());
   }
 
@@ -951,6 +961,13 @@ class _NotificationBridgeState extends ConsumerState<NotificationBridge>
     _retryTimer?.cancel();
     _retryTimer = null;
     final repo = ref.read(meshRepositoryProvider);
+    // Les widgets d'écran d'accueil suivent les discussions en direct :
+    // chaque message reçu (tant que Droplet tourne) les redessine.
+    _widgetsSub ??= ref.listenManual<List<Conversation>>(
+      conversationsProvider,
+      (_, discussions) => WidgetsAccueil.publier(discussions),
+      fireImmediately: true,
+    );
     // « Un nouveau message est arrivé ! » → on prépare une jolie petite
     // notification (avec un aperçu adapté : texte, 🎤 message vocal,
     // 📷 photo, ou 📎 fichier).
@@ -1085,6 +1102,7 @@ class _NotificationBridgeState extends ConsumerState<NotificationBridge>
     _nexusPeerSub?.cancel();
     _nexusEventSub?.cancel();
     _callSub?.close();
+    _widgetsSub?.close();
     super.dispose();
   }
 

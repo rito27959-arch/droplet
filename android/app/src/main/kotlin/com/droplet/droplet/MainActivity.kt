@@ -1,6 +1,7 @@
 package com.droplet.droplet
 
 import android.content.ComponentName
+import android.content.Intent
 import android.content.pm.PackageManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -37,6 +38,10 @@ class MainActivity : FlutterFragmentActivity() {
 
     private val channel = "com.droplet.droplet/app_icon"
     private val mediaChannel = "com.droplet.droplet/media"
+    private val widgetsChannel = "com.droplet.droplet/widgets"
+
+    /** Le canal des widgets d'écran d'accueil, pour leur dire où aller. */
+    private var widgets: MethodChannel? = null
 
     /** Le nom de l'alias par défaut, celui déclaré dans le manifeste. */
     private val defaultAlias = "Default"
@@ -72,6 +77,28 @@ class MainActivity : FlutterFragmentActivity() {
         val media = MediaBridge(applicationContext)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, mediaChannel)
             .setMethodCallHandler { call, result -> media.handle(call, result) }
+
+        // Un widget touché lance Droplet avec une route (« /chat/… »,
+        // « statut »). Au démarrage, Flutter la demande ; si Droplet
+        // était déjà ouvert, `onNewIntent` la lui pousse.
+        widgets = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, widgetsChannel).apply {
+            setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "routeInitiale" -> {
+                        val route = intent?.getStringExtra(WidgetsAccueil.EXTRA_ROUTE)
+                        intent?.removeExtra(WidgetsAccueil.EXTRA_ROUTE)
+                        result.success(route)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val route = intent.getStringExtra(WidgetsAccueil.EXTRA_ROUTE) ?: return
+        widgets?.invokeMethod("ouvrir", route)
     }
 
     /** Tous les alias déclarés au manifeste. */

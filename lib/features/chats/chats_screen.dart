@@ -32,7 +32,7 @@ import 'package:liquid_glass_ui_design/liquid_glass_ui.dart';
 import '../../core/providers/mesh_provider.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/services/crash_journal.dart';
-import '../../core/services/media_service.dart';
+import '../../core/services/widgets_accueil.dart';
 import '../../design_system/ouro_colors.dart';
 import '../../design_system/ouro_typography.dart';
 import '../../shared/widgets/bulle_guide.dart';
@@ -72,6 +72,10 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
   @override
   void initState() {
     super.initState();
+    // Le widget « Statut » a été touché : on ouvre l'écriture du statut
+    // dès que l'écran est là — tout de suite s'il l'était déjà.
+    WidgetsAccueil.statutDemande.addListener(_statutDepuisWidget);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _statutDepuisWidget());
     _ensureMesh();
     _chercherUnRapport();
     // Après la première image : les boutons doivent exister pour qu'on
@@ -84,8 +88,15 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
 
   @override
   void dispose() {
+    WidgetsAccueil.statutDemande.removeListener(_statutDepuisWidget);
     _searchCtrl.dispose();
     super.dispose();
+  }
+
+  void _statutDepuisWidget() {
+    if (!mounted || !WidgetsAccueil.statutDemande.value) return;
+    WidgetsAccueil.statutDemande.value = false;
+    unawaited(_composeStatus());
   }
 
   /// La visite guidée du premier lancement.
@@ -215,27 +226,6 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
             .toList();
     final peers = ref.watch(meshPeerListProvider);
     final archivedCount = StorageService.getArchivedConversations().length;
-
-    // ── LE WIDGET D'ÉCRAN D'ACCUEIL ──────────────────────────────
-    //
-    // ⚠️ MIS À JOUR DEPUIS ICI, ET APRÈS L'IMAGE.
-    //
-    // C'est le seul écran qui connaît à la fois le nombre de messages
-    // non lus et le nombre de pairs — les deux chiffres du widget. Les
-    // recalculer ailleurs aurait donné deux comptes qui divergent, et un
-    // widget qui contredit l'application est pire qu'un widget absent.
-    //
-    // `addPostFrameCallback` parce qu'un appel de canal natif pendant
-    // `build` déclenche une reconstruction en pleine construction. Et
-    // `unawaited` parce que l'affichage ne doit jamais attendre le
-    // lanceur d'Android.
-    final nonLus = all.fold<int>(0, (t, c) => t + c.unreadCount);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      unawaited(MediaService.majWidget(
-        nonLus: nonLus,
-        pairs: peers.length,
-      ));
-    });
 
     return IosMagnifierOverlay(
       child: OuroLargeTitleScaffold(

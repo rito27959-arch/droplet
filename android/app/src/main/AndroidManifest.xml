@@ -334,22 +334,36 @@
 
         <!--
           ══════════════════════════════════════════════════════════
-          LE WIDGET D'ÉCRAN D'ACCUEIL
+          LES TROIS WIDGETS D'ÉCRAN D'ACCUEIL
           ══════════════════════════════════════════════════════════
-          `exported="false"` : seul le système a besoin de le
-          déclencher. L'exporter permettrait à n'importe quelle
-          application installée de lui envoyer des intentions.
+          1. Non lus (façon WhatsApp)  2. Discussions (façon Telegram)
+          3. Statut (façon iMessage). `exported="false"` : seul le
+          système a besoin de les déclencher.
         -->
-        <receiver
-            android:name=".WidgetDroplet"
-            android:exported="false">
+        <receiver android:name=".WidgetNonLus" android:exported="false" android:label="Non lus">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
             </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_droplet_info"/>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_non_lus_info"/>
         </receiver>
+        <receiver android:name=".WidgetChats" android:exported="false" android:label="Discussions">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_chats_info"/>
+        </receiver>
+        <receiver android:name=".WidgetStatut" android:exported="false" android:label="Statut">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_statut_info"/>
+        </receiver>
+        <!-- La liste qui défile du widget « Non lus ». BIND_REMOTEVIEWS :
+             seul le système peut s'y lier. -->
+        <service
+            android:name=".ServiceNonLus"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS"/>
 
     </application>
 </manifest>

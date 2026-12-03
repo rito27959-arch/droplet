@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="w_fond">#FF1C1C1E</color>
+    <color name="w_texte">#FFFFFFFF</color>
+    <color name="w_texte2">#FF98989F</color>
+    <color name="w_trait">#33545458</color>
+    <color name="w_accent">#FF0A84FF</color>
+    <color name="w_pastille_muette">#FF5A5A5E</color>
+</resources>
