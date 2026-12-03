@@ -1,32 +1,53 @@
-# Construit un APK de démonstration (debug) pour essayer une branche sur
-# un téléphone, sans machine de développement. Ce n'est PAS l'APK publié.
-name: APK d'essai (Android)
+# Compile les widgets d'écran d'accueil SEULS (mini-projet
+# outils/verif-widgets) et rend leurs captures, publiées sur la branche
+# « captures-widgets ». Plus rapide et plus sûr que de construire toute
+# l'app Flutter pour vérifier du Kotlin et des dispositions XML.
+name: Widgets d'écran d'accueil
 
 on:
   push:
     branches: [widgets-accueil]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  apk:
+  widgets:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - uses: subosito/flutter-action@v2
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          flutter-version: '3.41.6'
-          channel: stable
-          cache: true
-      - run: flutter pub get
-      - name: Construire l'APK d'essai
-        run: flutter build apk --debug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: droplet-essai
-          path: build/app/outputs/flutter-apk/app-debug.apk
-          if-no-files-found: error
+          gradle-version: '8.14.3'
+      - name: Rassembler les fichiers des widgets
+        run: |
+          V=outils/verif-widgets/app/src/main
+          A=android/app/src/main
+          mkdir -p $V/java/com/droplet/droplet $V/res/drawable $V/res/layout $V/res/xml $V/res/values $V/res/values-night
+          cp $A/kotlin/com/droplet/droplet/Widget*.kt $V/java/com/droplet/droplet/
+          cp $A/res/drawable/w_*.xml $V/res/drawable/
+          cp $A/res/layout/widget_*.xml $V/res/layout/
+          cp $A/res/xml/widget_*_info.xml $V/res/xml/
+          cp $A/res/values/widgets_couleurs.xml $A/res/values/strings.xml $V/res/values/
+          cp $A/res/values-night/widgets_couleurs.xml $V/res/values-night/
+      - name: Compiler et rendre les captures
+        run: |
+          set -o pipefail
+          gradle -p outils/verif-widgets assembleDebug recordPaparazziDebug --no-daemon --stacktrace 2>&1 | tee compilation.txt
+      - name: Publier les captures
+        if: always()
+        run: |
+          mkdir -p /tmp/captures
+          cp outils/verif-widgets/app/src/test/snapshots/images/*.png /tmp/captures/ 2>/dev/null || true
+          tail -n 300 compilation.txt > /tmp/captures/compilation.txt 2>/dev/null || true
+          cd /tmp/captures
+          git init -q -b captures-widgets
+          git add -A
+          git -c user.name="github-actions" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Captures de ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" captures-widgets
