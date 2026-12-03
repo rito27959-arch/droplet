@@ -74,6 +74,7 @@ import 'features/share/share_target_screen.dart';
 import 'shared/widgets/droplet_logo.dart';
 import 'shared/widgets/peer_avatar.dart';
 import 'shared/widgets/toast_overlay.dart';
+import 'shared/emoji/emoji_telegram.dart';
 
 // `main()` est la fonction magique que Dart (le langage utilisé par Flutter)
 // lance TOUJOURS en premier, quel que soit le projet. C'est le tout début de
@@ -141,6 +142,9 @@ Future<void> main() async {
   // fichiers — et sans conséquence si le dossier est vide, ce qui est
   // le cas par défaut.
   await AnimatedStickerCatalog.charger();
+  // Les emojis animés façon Telegram (provisoires, voir
+  // `shared/emoji/emoji_telegram.dart`). Index vide sans eux.
+  await EmojisTelegram.charger();
   // Et on allume vraiment l'application ! `ProviderScope` est la boîte
   // magique de Riverpod qui permet à toutes les pages de l'app de partager
   // des informations (qui je suis, mes messages, mes contacts...) sans

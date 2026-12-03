@@ -92,3 +92,11 @@ captures/
 *.docx
 *.pdf
 RAPPORT_*.md
+
+# ══════════════════════════════════════════════════════════════════
+# EMOJIS ANIMÉS DE TELEGRAM — essais seulement, jamais publiés
+# ------------------------------------------------------------------
+# Copiés par tool/telemoji.sh. Ce sont des créations de Telegram :
+# elles ne doivent ni être versionnées ni partir sur un store.
+# ══════════════════════════════════════════════════════════════════
+/assets/telemoji/**/*.tgs

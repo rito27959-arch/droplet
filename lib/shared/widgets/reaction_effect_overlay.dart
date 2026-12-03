@@ -20,6 +20,7 @@
 
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../emoji/emoji_telegram.dart';
 
 /// Overlay de réaction ancré sur une bulle — joue un effet de particules
 /// au point [origin] puis s'auto-détruit.
@@ -82,6 +83,8 @@ class _ReactionEffectOverlayState extends State<ReactionEffectOverlay>
   late final List<_Particle> _particles;
   final _rand = Random();
 
+  static const double _grand = 110;
+
   /// Position courante de l'emoji pendant la phase de propagation.
   Offset? _travelPosition;
 
@@ -90,7 +93,9 @@ class _ReactionEffectOverlayState extends State<ReactionEffectOverlay>
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 800),
+      // Avec une animation Telegram, l'effet dure le temps qu'elle se
+      // joue ; sans, on garde l'éclat bref de particules.
+      duration: Duration(milliseconds: EmojisTelegram.aUneAnimation(widget.emoji) ? 1400 : 800),
     );
     _particles = List.generate(_particleCount, (_) => _randomParticle());
 
@@ -186,15 +191,32 @@ class _ReactionEffectOverlayState extends State<ReactionEffectOverlay>
                 particles: _particles,
               ),
             ),
+            // Comme Telegram : l'emoji réagi grossit au-dessus de la bulle et
+            // joue son animation en entier, puis s'efface.
+            if (_travelPosition == null && EmojisTelegram.aUneAnimation(widget.emoji))
+              Positioned(
+                left: (widget.target ?? widget.origin).dx - _grand / 2,
+                top: (widget.target ?? widget.origin).dy - _grand / 2 - 24,
+                child: AnimatedBuilder(
+                  animation: _ctrl,
+                  builder: (context, child) {
+                    final t = _ctrl.value;
+                    final entree = Curves.easeOutBack.transform((t / 0.25).clamp(0.0, 1.0));
+                    final sortie = 1 - ((t - 0.78) / 0.22).clamp(0.0, 1.0);
+                    return Opacity(
+                      opacity: sortie,
+                      child: Transform.scale(scale: 0.4 + 0.6 * entree, child: child),
+                    );
+                  },
+                  child: EmojiAnime(widget.emoji, taille: _grand),
+                ),
+              ),
             // L'emoji en transit pendant la propagation
             if (_travelPosition != null)
               Positioned(
                 left: _travelPosition!.dx - 14,
                 top: _travelPosition!.dy - 14,
-                child: Text(
-                  widget.emoji,
-                  style: const TextStyle(fontSize: 28),
-                ),
+                child: EmojiAnime(widget.emoji, taille: 28, jouer: false),
               ),
           ],
         ),
@@ -258,7 +280,9 @@ class _ReactionPainter extends CustomPainter {
             ? (1 - t) / 0.5
             : 1.0;
 
-    if (emojiOpacity > 0.01) {
+    // Quand l'animation Telegram est jouée par-dessus, le glyphe peint
+    // ferait doublon.
+    if (emojiOpacity > 0.01 && !EmojisTelegram.aUneAnimation(emoji)) {
       final tp = TextPainter(
         text: TextSpan(
           text: emoji,

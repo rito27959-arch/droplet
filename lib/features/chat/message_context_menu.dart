@@ -38,6 +38,7 @@ import '../../design_system/ouro_colors.dart';
 import '../../design_system/ouro_haptics.dart';
 import '../../design_system/ouro_typography.dart';
 import '../../design_system/glassmorphism.dart';
+import '../../shared/emoji/emoji_telegram.dart';
 
 /// Une action proposée sous le message.
 class MessageAction {
@@ -128,10 +129,9 @@ class _ContextMenuOverlay extends StatelessWidget {
   final ValueChanged<String> onReact;
   final List<MessageAction> actions;
 
-  /// iMessage tapback : ❤️ 👍 👎 😂 ‼️ ❓
-  static const List<String> _emojis = ['❤️', '👍', '👎', '😂', '‼️', '❓'];
+  static const List<String> _emojis = kReactionsTelegram;
 
-  static const double _barHeight = 56;
+  static const double _barHeight = 52;
   static const double _gap = 10;
   static const double _menuWidth = 250;
   static const double _rowHeight = 46;
@@ -261,8 +261,25 @@ class _ContextMenuOverlay extends StatelessWidget {
   }
 }
 
-/// La capsule d'émojis iMessage : capsule avec shadow, 24pt radius.
-class _ReactionBar extends StatelessWidget {
+/// Les réactions proposées, dans l'ordre de Telegram (liste par défaut des
+/// réactions disponibles). On a seulement retiré le doigt d'honneur, qui
+/// n'a pas sa place dans une app grand public relue par les stores.
+const List<String> kReactionsTelegram = [
+  '👍', '👎', '❤️', '🔥', '🥰', '👏', '😁', '🤔', '🤯', '😱', '🤬', '😢',
+  '🎉', '🤩', '🤮', '💩', '🙏', '👌', '🕊', '🤡', '🥱', '🥴', '😍', '🐳',
+  '❤️‍🔥', '🌚', '🌭', '💯', '🤣', '⚡', '🍌', '🏆', '💔', '🤨', '😐', '🍓',
+  '🍾', '💋', '😈', '😴', '😭', '🤓', '👻', '👨‍💻', '👀', '🎃', '🙈', '😇',
+  '😨', '🤝', '✍️', '🤗', '🫡', '🎅', '🎄', '☃️', '💅', '🤪', '🗿', '🆒',
+  '💘', '🙉', '🦄', '😘', '💊', '🙊', '😎', '👾', '🤷‍♂️', '🤷', '🤷‍♀️', '😡',
+];
+
+/// La réaction du double appui. Chez Telegram, 👍 par défaut.
+const String kReactionRapide = '👍';
+
+/// La barre de réactions de Telegram : une capsule qui défile, chaque
+/// emoji s'anime une fois en arrivant, et une flèche au bout qui déplie
+/// la grille de toutes les réactions.
+class _ReactionBar extends StatefulWidget {
   const _ReactionBar({
     required this.emojis,
     required this.current,
@@ -276,50 +293,114 @@ class _ReactionBar extends StatelessWidget {
   final ValueChanged<String> onSelect;
 
   @override
+  State<_ReactionBar> createState() => _ReactionBarState();
+}
+
+class _ReactionBarState extends State<_ReactionBar> {
+  bool _deplie = false;
+
+  static const double _hauteur = 52;
+  static const double _case = 44;
+
+  Color get _fond => OuroColors.isDark ? const Color(0xFF1C1C1E) : Colors.white;
+
+  @override
   Widget build(BuildContext context) {
-    // iMessage tapback strip : capsule with shadow.
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    final largeurEcran = MediaQuery.of(context).size.width - 24;
+    final largeurBarre = (8 * _case + 16 + _case).clamp(0.0, largeurEcran);
+    final colonnes = ((largeurEcran - 16) / _case).floor().clamp(6, 9);
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
+      width: _deplie ? largeurEcran : largeurBarre,
+      height: _deplie ? 312 : _hauteur,
       decoration: BoxDecoration(
-        color: OuroColors.isDark
-            ? const Color(0xFF2C2C2E)
-            : Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        // iMessage : shadow in light, border in dark.
-        boxShadow: OuroColors.isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.12),
-                  blurRadius: 20,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-        border: OuroColors.isDark
-            ? Border.all(
-                color: OuroColors.separator,
-                width: 0.5,
-              )
-            : null,
+        color: _fond,
+        borderRadius: BorderRadius.circular(_deplie ? 22 : _hauteur / 2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: OuroColors.isDark ? 0.4 : 0.14),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
-      child: SizedBox(
-        height: 44,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < emojis.length; i++)
-              Semantics(
-                button: true,
-                label: 'Réagir avec ${emojis[i]}',
-                child: _Emoji(
-                  emoji: emojis[i],
-                  selected: current.contains(emojis[i]),
-                  progress: ((progress - i * 0.07) / 0.6).clamp(0.0, 1.0),
-                  onTap: () => onSelect(emojis[i]),
+      clipBehavior: Clip.antiAlias,
+      child: _deplie ? _grille(colonnes) : _ligne(),
+    );
+  }
+
+  Widget _ligne() {
+    return Row(
+      children: [
+        Expanded(
+          child: ShaderMask(
+            // Le bord droit s'efface : on devine qu'il y a d'autres
+            // réactions à faire défiler, comme chez Telegram.
+            shaderCallback: (r) => const LinearGradient(
+              colors: [Colors.white, Colors.white, Colors.transparent],
+              stops: [0, 0.86, 1],
+            ).createShader(r),
+            blendMode: BlendMode.dstIn,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              itemCount: widget.emojis.length,
+              itemBuilder: (context, i) => _Emoji(
+                emoji: widget.emojis[i],
+                selected: widget.current.contains(widget.emojis[i]),
+                progress: ((widget.progress - i * 0.05) / 0.6).clamp(0.0, 1.0),
+                delai: Duration(milliseconds: 40 * i.clamp(0, 10)),
+                onTap: () => widget.onSelect(widget.emojis[i]),
+              ),
+            ),
+          ),
+        ),
+        Semantics(
+          button: true,
+          label: 'Toutes les réactions',
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              OuroHaptics.light();
+              setState(() => _deplie = true);
+            },
+            child: SizedBox(
+              width: _case,
+              height: _hauteur,
+              child: Center(
+                child: Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: OuroColors.textTertiary.withValues(alpha: 0.18),
+                  ),
+                  child: Icon(Icons.keyboard_arrow_down_rounded, size: 22, color: OuroColors.textSecondary),
                 ),
               ),
-          ],
+            ),
+          ),
         ),
+      ],
+    );
+  }
+
+  Widget _grille(int colonnes) {
+    return GridView.builder(
+      padding: const EdgeInsets.all(8),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: colonnes),
+      itemCount: widget.emojis.length,
+      itemBuilder: (context, i) => _Emoji(
+        emoji: widget.emojis[i],
+        selected: widget.current.contains(widget.emojis[i]),
+        progress: 1,
+        // Dans la grille, les emojis restent immobiles : 72 animations à
+        // la fois saccaderaient sur un téléphone modeste. Ils s'animent
+        // quand on les touche.
+        jouer: false,
+        onTap: () => widget.onSelect(widget.emojis[i]),
       ),
     );
   }
@@ -331,12 +412,16 @@ class _Emoji extends StatefulWidget {
     required this.selected,
     required this.progress,
     required this.onTap,
+    this.delai = Duration.zero,
+    this.jouer = true,
   });
 
   final String emoji;
   final bool selected;
   final double progress;
   final VoidCallback onTap;
+  final Duration delai;
+  final bool jouer;
 
   @override
   State<_Emoji> createState() => _EmojiState();
@@ -344,44 +429,52 @@ class _Emoji extends StatefulWidget {
 
 class _EmojiState extends State<_Emoji> {
   bool _pressed = false;
+  final _anime = GlobalKey<EmojiAnimeState>();
 
   @override
   Widget build(BuildContext context) {
-    // iMessage : 28pt glyph, 44pt hit target.
-    // Quand l'émojis est déjà sélectionné, appuyer fait rétrécir (0.85)
-    // pour signaler « tap pour retirer ». Sinon, grossir (1.25) pour
-    // signaler « tap pour ajouter ».
-    final pressScale = widget.selected ? 0.85 : 1.25;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapCancel: () => setState(() => _pressed = false),
-      onTap: () {
-        setState(() => _pressed = false);
-        widget.onTap();
-      },
-      child: SingleMotionBuilder(
-        motion: const CupertinoMotion.snappy(),
-        value: _pressed ? pressScale : 1.0,
-        builder: (context, scale, child) => Transform.scale(
-          scale: widget.progress * scale,
-          child: child,
-        ),
-        child: SizedBox(
-          width: 44,
-          height: 44,
-          child: Center(
-            child: Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: widget.selected
-                    ? OuroColors.accent.withValues(alpha: 0.22)
-                    : Colors.transparent,
+    return Semantics(
+      button: true,
+      selected: widget.selected,
+      label: 'Réagir avec ${widget.emoji}',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) {
+          setState(() => _pressed = true);
+          _anime.currentState?.rejouer();
+        },
+        onTapCancel: () => setState(() => _pressed = false),
+        onTap: () {
+          setState(() => _pressed = false);
+          widget.onTap();
+        },
+        child: SingleMotionBuilder(
+          motion: const CupertinoMotion.snappy(),
+          value: _pressed ? 1.25 : 1.0,
+          builder: (context, scale, child) => Transform.scale(
+            scale: widget.progress * scale,
+            child: child,
+          ),
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Center(
+              child: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: widget.selected ? OuroColors.accent.withValues(alpha: 0.2) : Colors.transparent,
+                ),
+                alignment: Alignment.center,
+                child: EmojiAnime(
+                  widget.emoji,
+                  key: _anime,
+                  taille: 32,
+                  jouer: widget.jouer,
+                  delai: widget.delai,
+                ),
               ),
-              alignment: Alignment.center,
-              child: Text(widget.emoji, style: const TextStyle(fontSize: 28)),
             ),
           ),
         ),

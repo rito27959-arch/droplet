@@ -20,7 +20,7 @@ name: Tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, emojis-telegram]
   pull_request:
     branches: [main]
   # Permet de relancer à la main depuis l'onglet Actions.

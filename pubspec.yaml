@@ -205,6 +205,11 @@ flutter:
     # contrefaçon. À vous d'y déposer des animations dont vous avez le
     # droit d'usage — voir `assets/stickers/LISEZ-MOI.md`.
     - assets/stickers/
+    # Emojis animés de Telegram, PROVISOIRES : copiés par tool/telemoji.sh,
+    # jamais versionnés, à retirer avant le store (voir assets/telemoji/LISEZ-MOI.md).
+    - assets/telemoji/
+    - assets/telemoji/animated/
+    - assets/telemoji/flags/
 
   # Shaders GLSL compilés à la construction et chargés à l'exécution —
   # voir `lib/design_system/ouro_liquid.dart` pour leur utilisation.

@@ -54,6 +54,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/models/mesh_message.dart';
 import 'message_context_menu.dart';
+import '../../shared/emoji/emoji_telegram.dart';
 import '../../core/providers/chat_background_provider.dart';
 import 'animated_sticker.dart';
 import 'package:photo_manager/photo_manager.dart';
@@ -2304,13 +2305,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                               HapticFeedback.mediumImpact();
                               ref
                                   .read(meshMessagesProvider.notifier)
-                                  .toggleReaction(m.id, '❤️');
-                              // Effet de particules ancé sur la bulle.
+                                  .toggleReaction(m.id, kReactionRapide);
+                              // Effet ancré sur la bulle.
                               final origin = _centreDeLaBulle(m.id);
                               if (origin != null) {
                                 ReactionEffectOverlay.show(
                                   context,
-                                  emoji: '❤️',
+                                  emoji: kReactionRapide,
                                   origin: origin,
                                 );
                               }
@@ -3136,7 +3137,7 @@ class _MessageBubble extends StatelessWidget {
       onLongPress: onLongPress,
       customSemanticsActions: {
         const CustomSemanticsAction(label: 'Options du message'): onLongPress,
-        const CustomSemanticsAction(label: 'J\'adore'): ?onDoubleTap,
+        const CustomSemanticsAction(label: 'Réagir avec $kReactionRapide'): ?onDoubleTap,
       },
       child: bubble,
     );
@@ -3563,6 +3564,18 @@ class _MessageBubble extends StatelessWidget {
       return AnimatedStickerView(reference: message.content, taille: 104);
     }
     if (_isSticker) {
+      // Comme Telegram : un à trois emojis seuls s'affichent en grand et
+      // ANIMÉS — une fois à l'arrivée, puis à chaque toucher. Si l'un
+      // d'eux n'a pas d'animation, on garde le glyphe du système pour
+      // tous, plutôt qu'un mélange.
+      final glyphes = message.content.trim().characters.where((g) => g.trim().isNotEmpty).toList();
+      if (glyphes.isNotEmpty && glyphes.every(EmojisTelegram.aUneAnimation)) {
+        final taille = switch (glyphes.length) { 1 => 120.0, 2 => 84.0, _ => 64.0 };
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [for (final g in glyphes) EmojiAnime(g, taille: taille, rejouerAuToucher: true)],
+        );
+      }
       return Text(
         message.content,
         style: TextStyle(
@@ -3720,28 +3733,55 @@ class _MessageBubble extends StatelessWidget {
     return Text.rich(TextSpan(style: style, children: spans));
   }
 
+  /// Les réactions sous le message, en pastilles comme chez Telegram :
+  /// l'emoji animé (une fois, à l'arrivée), suivi du nombre quand il y en
+  /// a plusieurs. Sur une bulle envoyée, la pastille est blanche
+  /// translucide ; sur une bulle reçue, teintée de l'accent.
+  ///
+  /// ⚠️ Le modèle de Droplet garde la liste des emojis posés, pas QUI les
+  /// a posés : on ne peut donc ni afficher les avatars des auteurs, ni
+  /// distinguer « ma » réaction, comme le fait Telegram.
   Widget _reactionChips() {
-    return Wrap(
-      spacing: 4,
-      runSpacing: 4,
-      children: message.reactions.map((r) {
-        return Container(
-          key: ValueKey('${message.id}-$r'),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          decoration: BoxDecoration(
-            color: (mine ? Colors.white : OuroColors.meshBlue).withValues(
-              alpha: 0.18,
+    final comptes = <String, int>{};
+    for (final r in message.reactions) {
+      comptes[r] = (comptes[r] ?? 0) + 1;
+    }
+    final fond = mine
+        ? Colors.white.withValues(alpha: 0.22)
+        : OuroColors.accent.withValues(alpha: 0.12);
+    final texte = mine ? Colors.white : OuroColors.accent;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: comptes.entries.map((e) {
+          return Container(
+            key: ValueKey('${message.id}-${e.key}'),
+            height: 30,
+            padding: EdgeInsets.only(left: 6, right: e.value > 1 ? 10 : 6),
+            decoration: BoxDecoration(color: fond, borderRadius: BorderRadius.circular(15)),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                EmojiAnime(e.key, taille: 20),
+                if (e.value > 1) ...[
+                  const SizedBox(width: 4),
+                  Text(
+                    '${e.value}',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: texte),
+                  ),
+                ],
+              ],
             ),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Text(r, style: const TextStyle(fontSize: 11)),
-        ).animate().scaleXY(
-          begin: 0.4,
-          end: 1,
-          duration: DesignTokens.durationSlow,
-          curve: DesignTokens.curveBounce,
-        );
-      }).toList(),
+          ).animate().scaleXY(
+            begin: 0.4,
+            end: 1,
+            duration: DesignTokens.durationSlow,
+            curve: DesignTokens.curveBounce,
+          );
+        }).toList(),
+      ),
     );
   }
 
