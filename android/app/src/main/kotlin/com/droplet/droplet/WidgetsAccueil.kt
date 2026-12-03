@@ -104,9 +104,11 @@ object WidgetsAccueil {
     /** L'heure à la manière d'une messagerie : 14:32, « hier », ou la date. */
     fun heure(context: Context, t: Long): String {
         if (t <= 0) return ""
+        val jour = { x: Long -> java.util.Calendar.getInstance().apply { timeInMillis = x }.let { it.get(java.util.Calendar.YEAR) * 1000 + it.get(java.util.Calendar.DAY_OF_YEAR) } }
+        val aujourdhui = jour(System.currentTimeMillis())
         return when {
-            DateUtils.isToday(t) -> DateUtils.formatDateTime(context, t, DateUtils.FORMAT_SHOW_TIME)
-            DateUtils.isToday(t + DateUtils.DAY_IN_MILLIS) -> "hier"
+            jour(t) == aujourdhui -> DateUtils.formatDateTime(context, t, DateUtils.FORMAT_SHOW_TIME)
+            jour(t + DateUtils.DAY_IN_MILLIS) == aujourdhui -> "hier"
             else -> DateUtils.formatDateTime(context, t, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NUMERIC_DATE or DateUtils.FORMAT_NO_YEAR)
         }
     }

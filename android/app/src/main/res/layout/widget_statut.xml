@@ -46,16 +46,18 @@
         android:background="@drawable/w_statut_bulle"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="16dp"
+        android:paddingStart="14dp"
         android:paddingEnd="6dp">
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:text="Quoi de neuf ?"
             android:textColor="#FF8A8A8E"
-            android:textSize="16sp" />
+            android:textSize="15sp" />
 
         <ImageView
             android:layout_width="34dp"
@@ -81,7 +83,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="5dp"
-            android:text="S’écrit dans Droplet, jamais sur l’écran d’accueil"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="S’écrit dans Droplet, pas ici"
             android:textColor="#D9FFFFFF"
             android:textSize="11sp" />
     </LinearLayout>
