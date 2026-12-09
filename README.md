@@ -10,7 +10,7 @@ End-to-end encrypted messages, calls and files that hop from phone to phone over
 No internet. No carrier. No server in the middle.
 
 [![Tests](https://github.com/rito27959-arch/droplet/actions/workflows/tests.yml/badge.svg)](https://github.com/rito27959-arch/droplet/actions/workflows/tests.yml)
-![Platform](https://img.shields.io/badge/platform-Android%207.0%2B-0A0A0A?style=flat-square&logo=android&logoColor=white)
+![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-0A0A0A?style=flat-square&logo=android&logoColor=white)
 ![Flutter](https://img.shields.io/badge/built%20with-Flutter-0A0A0A?style=flat-square&logo=flutter&logoColor=white)
 ![Encryption](https://img.shields.io/badge/encryption-X25519%20%C2%B7%20AES--256--GCM-ff2d55?style=flat-square)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0A0A0A?style=flat-square)](LICENSE)
@@ -107,7 +107,7 @@ An app that only lists its strengths asks to be taken at its word. So here are t
 
 ## Install
 
-Android 7.0 or later. Each release ships one APK per architecture:
+Android 8.0 or later. Each release ships one APK per architecture:
 
 | File | For |
 |:--|:--|
