@@ -147,6 +147,18 @@ Release signing reads `android/key.properties`, which is intentionally **not** i
 
 **Public testing.** The app works; it is not finished. If you try it: *Settings → Error log → **Send***. Droplet has no server collecting crash reports, so a bug you don't send does not exist for anyone.
 
+## Who builds it
+
+Droplet is built by **[Effi Djimeli Miguel Batime](https://labs.dropletmesh.app/founder)**, a software developer in Yaoundé, Cameroon, and the founder of **[Droplet Labs](https://labs.dropletmesh.app)**, from the interface to the servers.
+
+Questions, press or partnerships: **contact@dropletmesh.app**.
+
+## Learn more
+
+- [Messaging without internet: how it works](https://dropletmesh.app/en/messaging-without-internet/)
+- [A messenger without a phone number](https://dropletmesh.app/en/messaging-without-phone-number/)
+- [Security model](https://dropletmesh.app/en/security/) · [Support](https://dropletmesh.app/en/support/)
+
 ## License
 
 [MIT](LICENSE)
