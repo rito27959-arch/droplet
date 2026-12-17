@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Release guides-v1 (pré-version : ne prend pas la place de l'APK)
+      - name: "Release guides-v1 (pré-version, ne prend pas la place de l'APK)"
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
