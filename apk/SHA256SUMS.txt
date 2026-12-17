@@ -1,0 +1,2 @@
+0772f285af0070f0225d28950d882e5ab950c733b70a67fc0c5607507b3efa07  app-arm64-v8a-release.apk
+5b97afeba0d9e52501e1fe776ae9c89d2623912d4be7a9eca4352d7b44036fb2  app-armeabi-v7a-release.apk
