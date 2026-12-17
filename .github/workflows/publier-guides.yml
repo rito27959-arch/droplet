@@ -1,0 +1,29 @@
+# Publie les 200 vidéos « Droplet Certified » (20 guides × 10 langues) et
+# leurs vignettes dans la Release guides-v1. L'app les lit depuis :
+# https://github.com/rito27959-arch/droplet/releases/download/guides-v1/
+name: Publier les guides
+on:
+  push:
+    branches: [guides-v1]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release guides-v1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$(ls guides/*.mp4 | wc -l)" -eq 200
+          test "$(ls guides/*.jpg | wc -l)" -eq 200
+          if gh release view guides-v1 >/dev/null 2>&1; then
+            gh release upload guides-v1 guides/* --clobber
+          else
+            gh release create guides-v1 guides/* --target guides-v1 \
+              --title "Droplet Certified — guides vidéo" \
+              --notes "20 guides × 10 langues (ar, de, en, es, fr, hi, it, pt, ru, zh). Fichiers : guide-<langue>-<numéro>.mp4 et sa vignette .jpg."
+          fi
