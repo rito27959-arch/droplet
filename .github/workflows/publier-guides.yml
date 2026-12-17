@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Release guides-v1
+      - name: Release guides-v1 (pré-version : ne prend pas la place de l'APK)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -22,8 +22,12 @@ jobs:
           test "$(ls guides/*.jpg | wc -l)" -eq 200
           if gh release view guides-v1 >/dev/null 2>&1; then
             gh release upload guides-v1 guides/* --clobber
+            # ⚠️ Jamais « dernière version » : le site télécharge l'APK depuis
+            # releases/latest. Une pré-version n'est jamais « latest ».
+            gh release edit guides-v1 --prerelease --latest=false
           else
             gh release create guides-v1 guides/* --target guides-v1 \
               --title "Droplet Certified — guides vidéo" \
-              --notes "20 guides × 10 langues (ar, de, en, es, fr, hi, it, pt, ru, zh). Fichiers : guide-<langue>-<numéro>.mp4 et sa vignette .jpg."
+              --notes "20 guides × 10 langues (ar, de, en, es, fr, hi, it, pt, ru, zh). Fichiers : guide-<langue>-<numéro>.mp4 et sa vignette .jpg." \
+              --prerelease --latest=false
           fi
