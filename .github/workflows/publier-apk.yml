@@ -1,0 +1,37 @@
+# Publie une version de Droplet : les APK (découpés en morceaux de moins de
+# 95 Mo, la limite de GitHub pour un fichier) sont recollés, vérifiés
+# (SHA-256 + certificat officiel 99:29:BC…) puis mis dans la Release.
+name: Publier les APK
+on:
+  push:
+    branches: ['publier-v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recoller et vérifier
+        run: |
+          set -eu
+          mkdir -p sortie
+          for base in $(ls apk/*.part-* | sed 's/\.part-.*//' | sort -u); do
+            cat "$base".part-* > "sortie/$(basename "$base")"
+          done
+          cp apk/SHA256SUMS.txt sortie/
+          (cd sortie && sha256sum -c SHA256SUMS.txt)
+          SIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          for f in sortie/*.apk; do
+            EMP=$("$SIGNER" verify --print-certs "$f" | grep -m1 "SHA-256 digest" | awk '{print $NF}')
+            case "$EMP" in 9929bc435c3f9d*) echo "$(basename "$f") : signé avec la clé officielle" ;; *) echo "::error::$f mal signé"; exit 1 ;; esac
+          done
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          V=$(cat apk/VERSION)
+          gh release create "v$V" sortie/* --target "$GITHUB_REF_NAME" --latest \
+            --title "Droplet $V" --notes-file apk/NOTES.md
