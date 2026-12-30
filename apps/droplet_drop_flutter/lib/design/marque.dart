@@ -1,6 +1,6 @@
-// La marque : l'icône de Droplet Drop (assets/icone.png, tirée de
-// docs/icone-source.png par scripts/icones/generer_icones.py), et l'avatar
-// des appareils.
+// La marque : l’icône de Droplet Drop, « Le lancer » (assets/icone.png, tirée de
+// docs/icone-lancer.svg ; docs/icone-lancer-petit.svg pour les tailles
+// jusqu’à 48 pixels), et l’avatar des appareils.
 import 'package:flutter/material.dart';
 
 
